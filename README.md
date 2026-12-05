@@ -1,20 +1,19 @@
-# Älvsjö departure board with weather (Raspberry Pi)
+# Älvsjö departure board (Raspberry Pi)
 
 A full-screen departure board for **pendeltåg northbound from Älvsjö**
 (Märsta, Uppsala, Bålsta, Kungsängen), using realtime data from Trafiklab's
-**SL Transport API**, plus local weather from **Open-Meteo**. Neither needs a key or sign-up.
+**SL APIs**. They need no key or sign-up.
 
 The page is laid out for an **800×480** screen; on other screens it scales to fit.
 
 - `server.py` fetches departures every 20 s at most, keeps only northbound pendeltåg
   (`direction_code 2`), and serves the page on `http://localhost:8080`. It uses only
-  Python's standard library. Weather is fetched at most every 10 minutes from `/api/weather`.
+  Python's standard library.
 - `static/index.html` is the board: a clock, the next 3 trains you can still make (trains leaving within 5 minutes are hidden; change `MIN_LEAD_MS` / `MAX_ROWS` at the top of the script) with line, destination,
   platform (spår) and a countdown, delays ("ord. 19:12"), cancellations (Inställd) and
   SL disruptions in a yellow banner above the list (several take turns every 8 s). Only disruptions
   on your lines, either for the whole line or at a station on your route, are shown (from SL's
-  Deviations API, `/api/disruptions`). Per-train notes get a warning line and a coloured edge. On the right: current weather
-  and the next 5 hours with rain chance.
+  Deviations API, `/api/disruptions`). Per-train notes get a warning line and a coloured edge.
   If the train data goes stale, the footer turns red.
 - **Trip screens (swipe left/right, or tap to go to the next):** the same departures, each with the
   arrival time if you take that train, the change and total travel time:
@@ -63,6 +62,5 @@ Edit the `Environment=` lines in `/etc/systemd/system/alvsjo-board.service`, the
   `Environment="TRIP_DESTS=9091001000009812=Alviks strand;9091001000009203=Universitetet"`
   Find ids with
   `https://journeyplanner.integration.sl.se/v2/stop-finder?name_sf=Universitetet&type_sf=any&any_obj_filter_sf=2`.
-- The weather location is `LAT`/`LON` (default: Älvsjö station).
 - To find another station's `SITE_ID`, look it up in
   `https://transport.integration.sl.se/v1/sites?expand=false`.

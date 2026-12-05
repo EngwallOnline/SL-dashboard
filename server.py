@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Departure board for Älvsjö pendeltåg (northbound), with local weather.
+"""Departure board for Älvsjö pendeltåg (northbound).
 
-Fetches realtime departures from Trafiklab's SL Transport API and the weather
-forecast from Open-Meteo (neither needs an API key), and serves a full-screen
-web page for a kiosk browser.
+Fetches realtime departures, trips and disruptions from Trafiklab's SL APIs
+(no API key needed) and serves a full-screen web page for a kiosk browser.
 
 Standard library only. Configure with environment variables:
   SITE_ID         SL site id (default 9529 = Älvsjö)
   DIRECTION_CODE  1 or 2 (default 2 = northbound toward Stockholm City)
   STATION_NAME    Title shown on screen (default "Älvsjö")
-  LAT, LON        Weather location (default Älvsjö station)
   TRIP_ORIGIN_ID  Journey planner id of the station (default Älvsjö)
   TRIP_DESTS      Trip screens, as id=Name pairs separated by ';'
                   (default Alviks strand and Universitetet)
@@ -27,8 +25,6 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 SITE_ID = int(os.environ.get("SITE_ID", "9529"))
 DIRECTION_CODE = int(os.environ.get("DIRECTION_CODE", "2"))
 STATION_NAME = os.environ.get("STATION_NAME", "Älvsjö")
-LAT = os.environ.get("LAT", "59.2786")
-LON = os.environ.get("LON", "18.0103")
 PORT = int(os.environ.get("PORT", "8080"))
 # Second screen: trip from the station to a destination (SL journey planner ids).
 TRIP_ORIGIN_ID = os.environ.get("TRIP_ORIGIN_ID", "9091001000009529")  # Älvsjö
@@ -44,14 +40,6 @@ TRIP_DESTS = [
 DEPARTURES_URL = (
     f"https://transport.integration.sl.se/v1/sites/{SITE_ID}/departures"
     "?transport=TRAIN&forecast=120"
-)
-WEATHER_URL = (
-    "https://api.open-meteo.com/v1/forecast"
-    f"?latitude={LAT}&longitude={LON}"
-    "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day"
-    "&hourly=temperature_2m,weather_code,precipitation_probability,is_day"
-    "&daily=temperature_2m_max,temperature_2m_min"
-    "&timezone=Europe%2FStockholm&forecast_days=2&wind_speed_unit=ms&timeformat=unixtime"
 )
 # Times are Stockholm time. zoneinfo needs Python 3.9+; older systems (e.g. Raspberry Pi OS
 # Buster, Python 3.7) and Windows without tzdata fall back to the system clock's local time,
@@ -75,6 +63,8 @@ def local_to_epoch(naive):
     if TZ:
         return naive.replace(tzinfo=TZ).timestamp()
     return time.mktime(naive.timetuple())  # local time, daylight saving included
+
+
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 
@@ -125,41 +115,6 @@ def fetch_departures():
         "departures": departures,
         "messages": messages,
         "fetched": int(time.time() * 1000),
-    }
-
-
-def fetch_weather():
-    data = get_json(WEATHER_URL)
-    cur = data["current"]
-    h = data["hourly"]
-    now = time.time()
-    hours = []
-    for i, t in enumerate(h["time"]):
-        if t <= now:
-            continue
-        hours.append({
-            "time": t * 1000,
-            "temp": h["temperature_2m"][i],
-            "code": h["weather_code"][i],
-            "pop": h["precipitation_probability"][i],
-            "is_day": h["is_day"][i],
-        })
-        if len(hours) == 5:
-            break
-    return {
-        "current": {
-            "temp": cur["temperature_2m"],
-            "feels": cur["apparent_temperature"],
-            "code": cur["weather_code"],
-            "wind": cur["wind_speed_10m"],
-            "is_day": cur["is_day"],
-        },
-        "today": {
-            "max": data["daily"]["temperature_2m_max"][0],
-            "min": data["daily"]["temperature_2m_min"][0],
-        },
-        "hours": hours,
-        "fetched": int(now * 1000),
     }
 
 
@@ -293,7 +248,6 @@ class Cached:
 
 ROUTES = {
     "/api/departures": Cached(fetch_departures, 20),
-    "/api/weather": Cached(fetch_weather, 600),
     "/api/disruptions": Cached(fetch_disruptions, 120),
     "/api/config": Cached(lambda: {"trips": [name for _, name in TRIP_DESTS]}, 3600),
 }

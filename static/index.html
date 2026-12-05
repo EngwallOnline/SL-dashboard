@@ -17,7 +17,6 @@
     --warn: #f2c94c;
     --bad: #ff6b6b;
     --good: #5bd68a;
-    --rain: #5aa9ff;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
@@ -42,7 +41,7 @@
   .subtitle { font-size: 13px; color: var(--muted); margin-top: 5px; }
   .clock { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 
-  main { display: grid; grid-template-columns: 1fr 222px; gap: 12px; min-height: 0; }
+  main { display: grid; grid-template-columns: 1fr; min-height: 0; }
 
   /* Swipeable screens share the left column: departures, then one per trip destination */
   .modes { overflow: hidden; min-height: 0; }
@@ -55,25 +54,25 @@
   .c { text-align: center; }
   .row {
     background: var(--panel); border-radius: 10px;
-    padding: 0 12px; flex: 1 1 0; min-height: 0; max-height: 112px; font-size: 27px;
+    padding: 0 12px; flex: 1 1 0; min-height: 0; max-height: 112px; font-size: 34px;
   }
-  .row.first { font-size: 34px; outline: 2px solid var(--edge); outline-offset: -2px; }
+  .row.first { font-size: 42px; outline: 2px solid var(--edge); outline-offset: -2px; }
   .cols, .row { display: grid; align-items: center; gap: 10px; }
-  .dep .cols, .dep .row { grid-template-columns: 44px 1fr 34px 86px; }
-  .trip .cols, .trip .row { grid-template-columns: 44px 92px 18px 1fr 62px; }
+  .dep .cols, .dep .row { grid-template-columns: 58px 1fr 60px 150px; }
+  .trip .cols, .trip .row { grid-template-columns: 58px 130px 30px 1fr 96px; }
 
   .badge {
     display: inline-flex; align-items: center; justify-content: center;
     background: var(--line); color: #fff; font-weight: 700;
-    border-radius: 6px; width: 44px; height: 32px; font-size: 19px;
+    border-radius: 7px; width: 58px; height: 40px; font-size: 24px;
   }
-  .first .badge { height: 38px; font-size: 22px; }
+  .first .badge { height: 46px; font-size: 27px; }
   .dest { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sub { display: block; font-size: 12px; font-weight: 400; color: var(--muted);
+  .sub { display: block; font-size: 15px; font-weight: 400; color: var(--muted);
          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .note { display: block; font-size: 13px; font-weight: 600; color: var(--warn); margin-top: 3px;
+  .note { display: block; font-size: 16px; font-weight: 600; color: var(--warn); margin-top: 3px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .note svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 4px; }
+  .note svg { width: 16px; height: 16px; vertical-align: -2px; margin-right: 4px; }
   .row.has-note { box-shadow: inset 4px 0 0 var(--warn); }
   .row.cancelled { background: #2a1517; box-shadow: inset 4px 0 0 var(--bad); }
   .cancelled .note { color: var(--bad); }
@@ -89,8 +88,8 @@
   .arrow { color: var(--muted); font-size: 0.7em; text-align: center; }
   .t-dep, .t-arr { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 0; }
   .t-arr .sub b { color: var(--tram); font-weight: 700; }
-  .dur { color: var(--muted); font-size: 18px; text-align: right; font-variant-numeric: tabular-nums; }
-  .first .dur { font-size: 20px; }
+  .dur { color: var(--muted); font-size: 24px; text-align: right; font-variant-numeric: tabular-nums; }
+  .first .dur { font-size: 28px; }
 
   /* Disruption banner */
   .alert { display: none; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start;
@@ -102,25 +101,6 @@
   .alert .d { font-size: 13px; line-height: 1.3; margin-top: 2px; display: -webkit-box;
               -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .alert .n { font-size: 12px; color: var(--warn); font-variant-numeric: tabular-nums; }
-
-  /* Weather */
-  .wx {
-    background: var(--panel); border-radius: 10px; padding: 12px 14px;
-    display: flex; flex-direction: column; min-height: 0;
-  }
-  .wx-now { display: flex; align-items: center; gap: 8px; }
-  .wx-now svg { width: 64px; height: 64px; flex: none; }
-  .wx-temp { font-size: 46px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-  .wx-desc { font-size: 19px; font-weight: 600; margin-top: 8px; }
-  .wx-hours { margin-top: 10px; border-top: 1px solid var(--edge); padding-top: 6px;
-              display: flex; flex-direction: column; gap: 2px; }
-  .wx-hour { display: grid; grid-template-columns: 34px 38px 1fr 46px; align-items: center;
-             font-size: 19px; height: 44px; font-variant-numeric: tabular-nums; }
-  .wx-hour .h { color: var(--muted); }
-  .wx-hour svg { width: 34px; height: 34px; }
-  .wx-hour .t { font-weight: 600; padding-left: 10px; }
-  .wx-hour .p { font-size: 15px; color: var(--rain); text-align: right; }
-  .wx-error { color: var(--muted); font-size: 13px; }
 
   footer { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; font-size: 11px; color: var(--muted);
            white-space: nowrap; align-items: center; }
@@ -151,11 +131,10 @@
         </section>
       </div>
     </div>
-    <aside class="wx" id="weather"><div class="wx-error">Hämtar väder…</div></aside>
   </main>
 
   <footer>
-    <span>Data: Trafiklab / SL · Väder: Open-Meteo</span>
+    <span>Data: Trafiklab / SL</span>
     <div class="dots" id="dots"><i class="on"></i></div>
     <span id="status">Hämtar…</span>
   </footer>
@@ -168,7 +147,6 @@ const ALERT_ROTATE_MS = 8000;     // several disruptions take turns in the banne
 const STALE_MS = 3 * 60000;
 
 let deps = null, depsOk = 0;
-let wx = null;
 let tripNames = [];   // trip destinations from /api/config; screen i+1 shows tripNames[i]
 let trips = [];       // trip data per destination
 let disruptions = null;
@@ -177,7 +155,6 @@ let mode = Number(localStorage.getItem("mode")) || 0;
 const pad = n => String(n).padStart(2, "0");
 const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const deg = t => Math.round(t) + "°";
 const isCancelled = d => d.state === "CANCELLED" || d.state === "NOTCALLED";
 
 /* ---------- Fit the 800x480 layout to the window ---------- */
@@ -233,70 +210,6 @@ addEventListener("keydown", e => {
   if (e.key === "ArrowLeft") setMode(mode - 1);
 });
 addEventListener("contextmenu", e => e.preventDefault()); // long-press on touch screens
-
-/* ---------- Weather icons (WMO weather codes) ---------- */
-const WMO = {
-  0: ["Klart", "clear"], 1: ["Mestadels klart", "clear"], 2: ["Halvklart", "partly"], 3: ["Mulet", "cloudy"],
-  45: ["Dimma", "fog"], 48: ["Dimma", "fog"],
-  51: ["Lätt duggregn", "rain"], 53: ["Duggregn", "rain"], 55: ["Kraftigt duggregn", "rain"],
-  56: ["Underkylt duggregn", "sleet"], 57: ["Underkylt duggregn", "sleet"],
-  61: ["Lätt regn", "rain"], 63: ["Regn", "rain"], 65: ["Kraftigt regn", "rain"],
-  66: ["Underkylt regn", "sleet"], 67: ["Underkylt regn", "sleet"],
-  71: ["Lätt snöfall", "snow"], 73: ["Snöfall", "snow"], 75: ["Kraftigt snöfall", "snow"], 77: ["Snökorn", "snow"],
-  80: ["Regnskurar", "rain"], 81: ["Regnskurar", "rain"], 82: ["Kraftiga regnskurar", "rain"],
-  85: ["Snöbyar", "snow"], 86: ["Kraftiga snöbyar", "snow"],
-  95: ["Åska", "thunder"], 96: ["Åska med hagel", "thunder"], 99: ["Åska med hagel", "thunder"],
-};
-const CLOUD = "M17 50h30a10 10 0 0 0 1.5-19.9A15 15 0 0 0 19.6 27 11.5 11.5 0 0 0 17 50z";
-const sun = (x, y, r) => {
-  let rays = "";
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
-    rays += `<line x1="${x + c * (r + 4)}" y1="${y + s * (r + 4)}" x2="${x + c * (r + 9)}" y2="${y + s * (r + 9)}"/>`;
-  }
-  return `<g stroke="#f7c948" stroke-width="3.5" stroke-linecap="round">${rays}</g><circle cx="${x}" cy="${y}" r="${r}" fill="#f7c948"/>`;
-};
-const moon = (x, y, r) =>
-  `<path fill="#d6dbe4" d="M${x + r * 0.3} ${y - r} a${r} ${r} 0 1 0 ${r * 0.7} ${r * 1.55} a${r * 0.85} ${r * 0.85} 0 0 1 ${-r * 0.7} ${-r * 1.55}z"/>`;
-const cloud = (dy = 0, fill = "#c9d1d9") => `<path fill="${fill}" transform="translate(0 ${dy})" d="${CLOUD}"/>`;
-const drops = (color, n = 3) => [20, 32, 44].slice(0, n)
-  .map(x => `<line x1="${x}" y1="50" x2="${x - 4}" y2="60" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`).join("");
-const flakes = () => [20, 32, 44].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 58 : 53}" r="3" fill="#fff"/>`).join("");
-
-function icon(code, isDay) {
-  const kind = (WMO[code] || ["", "cloudy"])[1];
-  const orb = (x, y, r) => isDay ? sun(x, y, r) : moon(x, y, r);
-  let g;
-  switch (kind) {
-    case "clear":   g = isDay ? sun(32, 32, 12) : moon(32, 32, 16); break;
-    case "partly":  g = orb(24, 22, 9) + cloud(6); break;
-    case "fog":     g = [24, 32, 40, 48].map((y, i) => `<line x1="${12 + i % 2 * 6}" y1="${y}" x2="${52 - i % 2 * 6}" y2="${y}" stroke="#aab3bd" stroke-width="4" stroke-linecap="round"/>`).join(""); break;
-    case "rain":    g = cloud(-8) + drops("#5aa9ff"); break;
-    case "sleet":   g = cloud(-8) + drops("#5aa9ff", 2) + `<circle cx="44" cy="55" r="3" fill="#fff"/>`; break;
-    case "snow":    g = cloud(-8) + flakes(); break;
-    case "thunder": g = cloud(-8, "#8b949e") + `<path fill="#f7c948" d="M34 40l-9 13h7l-4 11 12-15h-7l4-9z"/>`; break;
-    default:        g = cloud(0);
-  }
-  return `<svg viewBox="0 0 64 64">${g}</svg>`;
-}
-
-function renderWeather() {
-  const el = document.getElementById("weather");
-  if (!wx) return;
-  const c = wx.current;
-  const [desc] = WMO[c.code] || ["–"];
-  const hours = wx.hours.slice(0, 5).map(h => `
-    <div class="wx-hour">
-      <span class="h">${hhmm(h.time).slice(0, 2)}</span>
-      ${icon(h.code, h.is_day)}
-      <span class="t">${deg(h.temp)}</span>
-      <span class="p">${h.pop >= 20 ? h.pop + "%" : ""}</span>
-    </div>`).join("");
-  el.innerHTML = `
-    <div class="wx-now">${icon(c.code, c.is_day)}<div class="wx-temp">${deg(c.temp)}</div></div>
-    <div class="wx-desc">${esc(desc)}</div>
-    <div class="wx-hours">${hours}</div>`;
-}
 
 /* ---------- Departures ---------- */
 function departureText(d, now) {
@@ -514,23 +427,11 @@ async function refreshDisruptions() {
   render();
 }
 
-async function refreshWeather() {
-  try {
-    wx = await getJSON("/api/weather");
-    renderWeather();
-  } catch (e) {
-    console.warn(e);
-    if (!wx) document.getElementById("weather").innerHTML = '<div class="wx-error">Väder saknas just nu</div>';
-  }
-}
-
 loadConfig();
 refreshDeps();
-refreshWeather();
 setInterval(refreshDeps, 30000);
 refreshDisruptions();
 setInterval(refreshDisruptions, 2 * 60000);
-setInterval(refreshWeather, 5 * 60000);
 setInterval(render, 1000);
 // Reload the whole page every 6 hours to stay fresh on a 24/7 screen.
 setTimeout(() => location.reload(), 6 * 3600 * 1000);
