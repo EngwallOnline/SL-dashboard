@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Departure board for Älvsjö pendeltåg (northbound).
+"""Departure board for Älvsjö pendeltåg (northbound), with the weather.
 
 Fetches realtime departures, trips and disruptions from Trafiklab's SL APIs
-(no API key needed) and serves a full-screen web page for a kiosk browser.
+and the weather from Open-Meteo (no API keys needed) and serves a full-screen web page for a kiosk browser.
 
 Standard library only. Configure with environment variables:
   SITE_ID         SL site id (default 9529 = Älvsjö)
@@ -11,6 +11,7 @@ Standard library only. Configure with environment variables:
   TRIP_ORIGIN_ID  Journey planner id of the station (default Älvsjö)
   TRIP_DESTS      Trip screens, as id=Name pairs separated by ';'
                   (default Alviks strand and Universitetet)
+  LAT, LON        Weather location (default Älvsjö)
   PORT            HTTP port (default 8080)
 """
 
@@ -36,6 +37,17 @@ TRIP_DESTS = [
     ).split(";")
     if "=" in part
 ]
+
+# Weather from Open-Meteo (no key). Times come back as unix seconds.
+LAT = os.environ.get("LAT", "59.278")
+LON = os.environ.get("LON", "18.010")
+WEATHER_QUERY = (
+    f"://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}"
+    "&current=temperature_2m,weather_code,is_day,wind_speed_10m"
+    "&hourly=temperature_2m,weather_code,is_day,precipitation_probability"
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset"
+    "&wind_speed_unit=ms&timezone=Europe%2FStockholm&timeformat=unixtime&forecast_days=2"
+)
 
 DEPARTURES_URL = (
     f"https://transport.integration.sl.se/v1/sites/{SITE_ID}/departures"
@@ -225,6 +237,49 @@ def fetch_disruptions():
     return {"messages": out, "fetched": int(time.time() * 1000)}
 
 
+def fetch_weather():
+    """Current weather, today's summary and the coming hours.
+
+    Older systems (Raspberry Pi OS Buster) don't trust Open-Meteo's certificate,
+    so plain HTTP is used if HTTPS fails.
+    """
+    try:
+        data = get_json("https" + WEATHER_QUERY)
+    except Exception as e:
+        print(f"weather over https failed ({e}), trying http", flush=True)
+        data = get_json("http" + WEATHER_QUERY)
+    cur, h, d = data["current"], data["hourly"], data["daily"]
+    hour_start = cur["time"] - cur["time"] % 3600
+    hours = [
+        {
+            "t": t * 1000,
+            "temp": h["temperature_2m"][i],
+            "code": h["weather_code"][i],
+            "day": h["is_day"][i],
+            "rain": h["precipitation_probability"][i],
+        }
+        for i, t in enumerate(h["time"])
+        if t >= hour_start
+    ]
+    return {
+        "now": {
+            "temp": cur["temperature_2m"],
+            "code": cur["weather_code"],
+            "day": cur["is_day"],
+            "wind": cur["wind_speed_10m"],
+        },
+        "today": {
+            "max": d["temperature_2m_max"][0],
+            "min": d["temperature_2m_min"][0],
+            "precip": d["precipitation_sum"][0],
+            "sunrise": d["sunrise"][0] * 1000,
+            "sunset": d["sunset"][0] * 1000,
+        },
+        "hours": hours[:24],
+        "fetched": int(time.time() * 1000),
+    }
+
+
 class Cached:
     """Calls fetch() at most every `seconds`; keeps serving the last good result on errors."""
 
@@ -249,6 +304,7 @@ class Cached:
 ROUTES = {
     "/api/departures": Cached(fetch_departures, 20),
     "/api/disruptions": Cached(fetch_disruptions, 120),
+    "/api/weather": Cached(fetch_weather, 600),
     "/api/config": Cached(lambda: {"trips": [name for _, name in TRIP_DESTS]}, 3600),
 }
 for _i, (_id, _name) in enumerate(TRIP_DESTS):

@@ -39,6 +39,10 @@
   header { display: flex; align-items: center; justify-content: space-between; }
   .title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
   .subtitle { font-size: 13px; color: var(--muted); margin-top: 5px; }
+  .right { display: flex; align-items: center; gap: 18px; }
+  .wx-now { display: flex; align-items: center; gap: 6px; font-size: 30px; font-weight: 600;
+            font-variant-numeric: tabular-nums; }
+  .wx-now svg { width: 44px; height: 44px; }
   .clock { font-size: 44px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 
   main { display: grid; grid-template-columns: 1fr; min-height: 0; }
@@ -91,6 +95,23 @@
   .dur { color: var(--muted); font-size: 24px; text-align: right; font-variant-numeric: tabular-nums; }
   .first .dur { font-size: 28px; }
 
+  /* Weather screen */
+  .wx { gap: 8px; }
+  .wx-top { background: var(--panel); border-radius: 10px; padding: 10px 18px; flex: none; height: 170px;
+            display: grid; grid-template-columns: 150px 1fr 230px; align-items: center; gap: 14px; }
+  .wx-top > svg { width: 150px; height: 150px; }
+  .wx-temp { font-size: 84px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .wx-desc { font-size: 26px; color: var(--muted); margin-top: 6px; }
+  .wx-facts { display: grid; gap: 8px; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .wx-facts span { color: var(--muted); display: inline-block; width: 92px; }
+  .wx-hours { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .wx-h { background: var(--panel); border-radius: 10px; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .wx-h .t { font-size: 20px; color: var(--muted); }
+  .wx-h svg { width: 58px; height: 58px; }
+  .wx-h .v { font-size: 30px; font-weight: 700; }
+  .wx-h .p { font-size: 18px; color: #6cb6ff; height: 22px; }
+
   /* Disruption banner */
   .alert { display: none; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: start;
            background: #3a2c08; border: 2px solid var(--warn); border-radius: 10px;
@@ -118,7 +139,10 @@
       <div class="title" id="station">Älvsjö</div>
       <div class="subtitle" id="subtitle">Pendeltåg norrut · mot Stockholm City</div>
     </div>
-    <div class="clock" id="clock">--:--</div>
+    <div class="right">
+      <div class="wx-now" id="wx-now"></div>
+      <div class="clock" id="clock">--:--</div>
+    </div>
   </header>
 
   <main>
@@ -129,12 +153,16 @@
           <div class="cols"><div>Linje</div><div>Destination</div><div class="c">Spår</div><div class="r">Avgår</div></div>
           <div class="list" id="list"></div>
         </section>
+        <section class="pane wx" id="wx-pane">
+          <div class="wx-top" id="wx-top"><div class="empty">Hämtar väder…</div></div>
+          <div class="wx-hours" id="wx-hours"></div>
+        </section>
       </div>
     </div>
   </main>
 
   <footer>
-    <span>Data: Trafiklab / SL</span>
+    <span>Data: Trafiklab / SL · Open-Meteo</span>
     <div class="dots" id="dots"><i class="on"></i></div>
     <span id="status">Hämtar…</span>
   </footer>
@@ -150,6 +178,7 @@ let deps = null, depsOk = 0;
 let tripNames = [];   // trip destinations from /api/config; screen i+1 shows tripNames[i]
 let trips = [];       // trip data per destination
 let disruptions = null;
+let weather = null;
 let mode = Number(localStorage.getItem("mode")) || 0;
 
 const pad = n => String(n).padStart(2, "0");
@@ -167,16 +196,21 @@ addEventListener("resize", fit);
 fit();
 
 /* ---------- Modes and swiping ---------- */
-const screenCount = () => 1 + tripNames.length;
+// Screens: departures, one per trip destination, then the weather.
+const screenCount = () => 2 + tripNames.length;
+const weatherMode = () => 1 + tripNames.length;
 
 function setMode(m) {
   mode = Math.max(0, Math.min(screenCount() - 1, m));
   localStorage.setItem("mode", mode);
   document.getElementById("track").style.transform = `translateX(${-100 * mode}%)`;
   document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i === mode));
-  document.getElementById("subtitle").textContent = mode === 0
-    ? "Pendeltåg norrut · mot Stockholm City"
-    : "Pendeltåg norrut · resa till " + tripNames[mode - 1];
+  const station = deps ? deps.station : "Älvsjö";
+  let title = station, sub = "Pendeltåg norrut · mot Stockholm City";
+  if (mode === weatherMode()) { title = "Väder"; sub = station + " · idag"; }
+  else if (mode > 0) { title = "→ " + tripNames[mode - 1]; sub = "Pendeltåg norrut från " + station; }
+  document.getElementById("station").textContent = title;
+  document.getElementById("subtitle").textContent = sub;
 }
 
 // One screen per trip destination, after the departures screen.
@@ -189,7 +223,7 @@ function buildTripScreens() {
     sec.innerHTML = `<div class="alert" id="alert-trip-${i}"></div>
       <div class="cols"><div>Linje</div><div>Avgår</div><div></div><div>Framme ${esc(name)}</div><div class="r">Restid</div></div>
       <div class="list" id="trips-${i}"></div>`;
-    track.appendChild(sec);
+    track.insertBefore(sec, document.getElementById("wx-pane"));
   });
   document.getElementById("dots").innerHTML = "<i></i>".repeat(screenCount());
 }
@@ -293,6 +327,84 @@ function renderTrips(idx, list, now) {
   }).join("");
 }
 
+/* ---------- Weather ---------- */
+// Simple icons for WMO weather codes (Open-Meteo).
+const SUN = `<circle cx="32" cy="32" r="11" fill="#f7c948"/><g stroke="#f7c948" stroke-width="4" stroke-linecap="round">
+  <path d="M32 8v6M32 50v6M8 32h6M50 32h6M15 15l4 4M45 45l4 4M15 49l4-4M45 19l4-4"/></g>`;
+const MOON = `<path d="M40 10a22 22 0 1 0 14 34 18 18 0 0 1-14-34z" fill="#d6dbe4"/>`;
+const CLOUD = (fill, dy) => `<path transform="translate(0 ${dy})" fill="${fill}"
+  d="M20 46h26a10 10 0 0 0 0-20 14 14 0 0 0-27-3A11 11 0 0 0 20 46z"/>`;
+const SMALL = svg => `<g transform="translate(-6 -8) scale(0.75)">${svg}</g>`;
+const DROPS = `<g stroke="#6cb6ff" stroke-width="3.5" stroke-linecap="round"><path d="M24 46l-3 8M34 46l-3 8M44 46l-3 8"/></g>`;
+const FLAKES = `<g fill="#f0f3f6"><circle cx="22" cy="50" r="3"/><circle cx="33" cy="55" r="3"/><circle cx="44" cy="50" r="3"/></g>`;
+const BOLT = `<path d="M34 40l-8 12h7l-3 10 11-14h-7l4-8z" fill="#f7c948"/>`;
+const FOG = `<g stroke="#8b949e" stroke-width="4" stroke-linecap="round"><path d="M12 26h40M8 36h44M14 46h36"/></g>`;
+
+function wxIcon(code, day) {
+  const sky = day ? SUN : MOON;
+  let body;
+  if (code === 0) body = sky;
+  else if (code <= 2) body = SMALL(sky) + CLOUD("#c9d1d9", 4);
+  else if (code === 3) body = CLOUD("#aab3bd", 0);
+  else if (code === 45 || code === 48) body = FOG;
+  else if (code >= 95) body = CLOUD("#8b949e", -8) + BOLT;
+  else if ((code >= 71 && code <= 77) || code === 85 || code === 86) body = CLOUD("#aab3bd", -8) + FLAKES;
+  else body = CLOUD("#8b949e", -8) + DROPS;  // drizzle, rain, showers
+  return `<svg viewBox="0 0 64 64">${body}</svg>`;
+}
+
+function wxText(code) {
+  if (code === 0) return "Klart";
+  if (code === 1) return "Mestadels klart";
+  if (code === 2) return "Halvklart";
+  if (code === 3) return "Mulet";
+  if (code === 45 || code === 48) return "Dimma";
+  if (code >= 51 && code <= 57) return "Duggregn";
+  if (code === 66 || code === 67) return "Underkylt regn";
+  if (code >= 61 && code <= 65) return "Regn";
+  if (code >= 71 && code <= 77) return "Snö";
+  if (code >= 80 && code <= 82) return "Regnskurar";
+  if (code === 85 || code === 86) return "Snöbyar";
+  if (code >= 95) return "Åska";
+  return "";
+}
+
+const deg = t => Math.round(t) + "°";
+let weatherHtml = "";
+function renderWeather() {
+  if (!weather) return;
+  const w = weather, n = w.now, d = w.today;
+  // Every 2 hours from the current hour, 8 columns.
+  const hours = w.hours.filter((_, i) => i % 2 === 0).slice(0, 8);
+  const html = `${wxIcon(n.code, n.day)}${deg(n.temp)}|` +
+    `${wxIcon(n.code, n.day)}
+     <div><div class="wx-temp">${deg(n.temp)}</div><div class="wx-desc">${wxText(n.code)}</div></div>
+     <div class="wx-facts">
+       <div><span>Max/min</span>${deg(d.max)} / ${deg(d.min)}</div>
+       <div><span>Vind</span>${Math.round(n.wind)} m/s</div>
+       <div><span>Regn</span>${d.precip.toFixed(1).replace(".", ",")} mm</div>
+       <div><span>Sol</span>${hhmm(d.sunrise)}–${hhmm(d.sunset)}</div>
+     </div>|` +
+    hours.map(h => `<div class="wx-h"><div class="t">${hhmm(h.t)}</div>${wxIcon(h.code, h.day)}
+      <div class="v">${deg(h.temp)}</div><div class="p">${h.rain >= 10 ? h.rain + "%" : ""}</div></div>`).join("");
+  if (html === weatherHtml) return;
+  weatherHtml = html;
+  const [now, top, strip] = html.split("|");
+  document.getElementById("wx-now").innerHTML = now;
+  document.getElementById("wx-top").innerHTML = top;
+  document.getElementById("wx-hours").innerHTML = strip;
+}
+
+async function refreshWeather() {
+  try {
+    weather = await getJSON("/api/weather");
+  } catch (e) {
+    console.warn(e);
+    if (!weather) setTimeout(refreshWeather, 15000);
+  }
+  renderWeather();
+}
+
 /* ---------- Disruptions ---------- */
 const WARN_ICON = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 1 21h22L12 2zm1 15h-2v2h2v-2zm0-7h-2v6h2v-6z"/></svg>`;
 
@@ -381,7 +493,7 @@ async function refreshDeps() {
   try {
     deps = await getJSON("/api/departures");
     depsOk = Date.now();
-    document.getElementById("station").textContent = deps.station;
+    setMode(mode); // header text uses the station name
   } catch (e) {
     console.warn(e);
     if (!depsOk) {
@@ -432,6 +544,8 @@ refreshDeps();
 setInterval(refreshDeps, 30000);
 refreshDisruptions();
 setInterval(refreshDisruptions, 2 * 60000);
+refreshWeather();
+setInterval(refreshWeather, 10 * 60000);
 setInterval(render, 1000);
 // Reload the whole page every 6 hours to stay fresh on a 24/7 screen.
 setTimeout(() => location.reload(), 6 * 3600 * 1000);

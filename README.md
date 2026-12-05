@@ -2,7 +2,7 @@
 
 A full-screen departure board for **pendeltåg northbound from Älvsjö**
 (Märsta, Uppsala, Bålsta, Kungsängen), using realtime data from Trafiklab's
-**SL APIs**. They need no key or sign-up.
+**SL APIs**, plus the weather from **Open-Meteo**. None of them need a key or sign-up.
 
 The page is laid out for an **800×480** screen; on other screens it scales to fit.
 
@@ -20,7 +20,12 @@ The page is laid out for an **800×480** screen; on other screens it scales to f
   - **Alviks strand**, e.g. `Byte Årstaberg · Spårvagn 30 20:26`
   - **Universitetet**, e.g. `Byte T-Centralen · Tunnelbana 14 20:35`
   They use SL's journey planner (`/api/trips/0`, `/api/trips/1`, refreshed every minute).
-  The screen you were on is remembered across reloads.
+  The header shows where the screen goes, e.g. `→ Alviks strand`.
+- **Weather:** the current temperature and an icon sit next to the clock on every screen. The last
+  screen is today's weather: now, max/min, wind, rain and sunrise/sunset, and every second hour
+  ahead (with the chance of rain when it's 10% or more). From Open-Meteo (`/api/weather`, every 10 min).
+  The server tries HTTPS first and falls back to HTTP, because older Pi systems don't trust its certificate.
+- The screen you were on is remembered across reloads.
 - `install.sh` sets it up as a service and opens it full screen in Chromium at boot.
 
 ## Install on the Pi
@@ -47,7 +52,7 @@ After the reboot, the Pi logs in on its own and shows the board full screen.
 |---|---|
 | Server status | `systemctl status alvsjo-board` |
 | Server logs | `journalctl -u alvsjo-board -f` |
-| Raw data | `curl localhost:8080/api/departures` |
+| Raw data | `curl localhost:8080/api/departures` (or `/api/weather`) |
 | Leave the kiosk | `Alt+F4` (or `pkill chromium`) |
 | Stop starting at boot | `rm ~/.config/autostart/alvsjo-board.desktop` |
 
@@ -62,5 +67,6 @@ Edit the `Environment=` lines in `/etc/systemd/system/alvsjo-board.service`, the
   `Environment="TRIP_DESTS=9091001000009812=Alviks strand;9091001000009203=Universitetet"`
   Find ids with
   `https://journeyplanner.integration.sl.se/v2/stop-finder?name_sf=Universitetet&type_sf=any&any_obj_filter_sf=2`.
+- The weather location is `LAT` / `LON` (default Älvsjö: `59.278` / `18.010`).
 - To find another station's `SITE_ID`, look it up in
   `https://transport.integration.sl.se/v1/sites?expand=false`.
