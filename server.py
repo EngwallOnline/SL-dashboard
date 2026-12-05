@@ -23,7 +23,6 @@ import time
 import urllib.request
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from zoneinfo import ZoneInfo
 
 SITE_ID = int(os.environ.get("SITE_ID", "9529"))
 DIRECTION_CODE = int(os.environ.get("DIRECTION_CODE", "2"))
@@ -54,10 +53,28 @@ WEATHER_URL = (
     "&daily=temperature_2m_max,temperature_2m_min"
     "&timezone=Europe%2FStockholm&forecast_days=2&wind_speed_unit=ms&timeformat=unixtime"
 )
+# Times are Stockholm time. zoneinfo needs Python 3.9+; older systems (e.g. Raspberry Pi OS
+# Buster, Python 3.7) and Windows without tzdata fall back to the system clock's local time,
+# which install.sh sets to Europe/Stockholm.
 try:
+    from zoneinfo import ZoneInfo
     TZ = ZoneInfo("Europe/Stockholm")
-except Exception:  # no tz database (e.g. Windows): assume the machine runs on Swedish time
-    TZ = datetime.now().astimezone().tzinfo
+except Exception:
+    TZ = None
+
+
+def local_now():
+    return datetime.now(TZ) if TZ else datetime.now()
+
+
+def local_from_epoch(seconds):
+    return datetime.fromtimestamp(seconds, TZ) if TZ else datetime.fromtimestamp(seconds)
+
+
+def local_to_epoch(naive):
+    if TZ:
+        return naive.replace(tzinfo=TZ).timestamp()
+    return time.mktime(naive.timetuple())  # local time, daylight saving included
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 
@@ -71,8 +88,7 @@ def to_epoch_ms(local_iso):
     """SL returns local Stockholm time without offset, e.g. 2026-12-05T19:03:00."""
     if not local_iso:
         return None
-    dt = datetime.fromisoformat(local_iso).replace(tzinfo=TZ)
-    return int(dt.timestamp() * 1000)
+    return int(local_to_epoch(datetime.fromisoformat(local_iso)) * 1000)
 
 
 def fetch_departures():
@@ -191,7 +207,7 @@ def fetch_trips(dest_id, dest_name):
     each time starting one minute after the last train it returned.
     """
     journeys, seen = [], set()
-    start = datetime.now(TZ)
+    start = local_now()
     for _ in range(4):
         url = (
             "https://journeyplanner.integration.sl.se/v2/trips"
@@ -220,7 +236,7 @@ def fetch_trips(dest_id, dest_name):
             })
         if last_dep is None:
             break
-        start = datetime.fromtimestamp(last_dep / 1000 + 60, TZ)
+        start = local_from_epoch(last_dep / 1000 + 60)
         if last_dep > time.time() * 1000 + 75 * 60000:
             break
     journeys.sort(key=lambda x: x["train_dep"])

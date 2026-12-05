@@ -176,7 +176,7 @@ let mode = Number(localStorage.getItem("mode")) || 0;
 
 const pad = n => String(n).padStart(2, "0");
 const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const deg = t => Math.round(t) + "°";
 const isCancelled = d => d.state === "CANCELLED" || d.state === "NOTCALLED";
 

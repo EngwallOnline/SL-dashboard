@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs the Älvsjö departure board on Raspberry Pi OS (Desktop, Bookworm or newer).
-# Run as your normal user (not root) from inside this folder:   ./install.sh
+# Installs the Älvsjö departure board on Raspberry Pi OS with desktop (Buster or newer).
+# Run as your normal user (not root) from inside this folder:   bash install.sh
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -13,12 +13,24 @@ if [ "$USER_NAME" = "root" ]; then
 fi
 
 echo "==> Installing packages"
-sudo apt-get update
+if ! sudo apt-get update; then
+  echo "WARNING: apt-get update failed. On Raspberry Pi OS Buster, point apt at the legacy archive:" >&2
+  echo "  sudo sed -i 's#raspbian.raspberrypi.org/raspbian#legacy.raspbian.org/raspbian#' /etc/apt/sources.list" >&2
+  echo "Continuing with the packages already installed." >&2
+fi
 sudo apt-get install -y python3 unclutter || true
 if ! command -v chromium >/dev/null && ! command -v chromium-browser >/dev/null; then
-  sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser
+  sudo apt-get install -y chromium || sudo apt-get install -y chromium-browser || true
 fi
-BROWSER="$(command -v chromium || command -v chromium-browser)"
+BROWSER="$(command -v chromium || command -v chromium-browser || true)"
+if [ -z "$BROWSER" ]; then
+  echo "No Chromium browser found and it could not be installed. Fix apt (see above) and run again." >&2
+  exit 1
+fi
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 7))'; then
+  echo "Python 3.7 or newer is needed; found $(python3 --version 2>&1)." >&2
+  exit 1
+fi
 
 echo "==> Setting timezone to Europe/Stockholm"
 sudo timedatectl set-timezone Europe/Stockholm || true
