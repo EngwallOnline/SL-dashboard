@@ -127,6 +127,7 @@
   .dots i.on { background: var(--text); }
   #status { text-align: right; }
   #status.stale { color: var(--bad); }
+  body.quiet .dots { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -166,6 +167,9 @@ const MAX_ROWS = 3;
 const MIN_LEAD_MS = 5 * 60000;   // hide trains leaving sooner than this: too late to make it
 const ALERT_ROTATE_MS = 8000;     // several disruptions take turns in the banner
 const STALE_MS = 3 * 60000;
+// Night: from QUIET_FROM to QUIET_TO o'clock only the weather screen is shown and no
+// train data is fetched.
+const QUIET_FROM = 23, QUIET_TO = 5;
 
 let deps = null, depsOk = 0;
 let tripNames = [];   // trip destinations from /api/config; screen i+1 shows tripNames[i]
@@ -173,6 +177,8 @@ let trips = [];       // trip data per destination
 let disruptions = null;
 let weather = null;
 let mode = Number(localStorage.getItem("mode")) || 0;
+let dayMode = mode;   // the screen to go back to in the morning
+let quiet = false;
 
 const pad = n => String(n).padStart(2, "0");
 const hhmm = ms => { const d = new Date(ms); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
@@ -194,8 +200,9 @@ const screenCount = () => 2 + tripNames.length;
 const weatherMode = () => 1 + tripNames.length;
 
 function setMode(m) {
+  if (quiet) m = weatherMode();  // at night only the weather screen is shown
   mode = Math.max(0, Math.min(screenCount() - 1, m));
-  localStorage.setItem("mode", mode);
+  if (!quiet) { dayMode = mode; localStorage.setItem("mode", mode); }
   document.getElementById("track").style.transform = `translateX(${-100 * mode}%)`;
   document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i === mode));
   const station = deps ? deps.station : "Älvsjö";
@@ -455,10 +462,33 @@ function renderAlert(id, list, now) {
   if (alertState[id] !== html) { el.innerHTML = html; alertState[id] = html; }
 }
 
+/* ---------- Night mode ---------- */
+function isQuiet(t) {
+  const h = t.getHours();
+  return QUIET_FROM > QUIET_TO ? (h >= QUIET_FROM || h < QUIET_TO) : (h >= QUIET_FROM && h < QUIET_TO);
+}
+
+function checkQuiet() {
+  const q = isQuiet(new Date());
+  if (q === quiet) return;
+  quiet = q;
+  document.body.classList.toggle("quiet", q);
+  if (q) {
+    setMode(weatherMode());
+    const status = document.getElementById("status");
+    status.textContent = ""; status.classList.remove("stale");
+  } else {
+    // Morning: back to the screen from before, with fresh data.
+    setMode(dayMode);
+    refreshDeps(); refreshTrips(); refreshDisruptions();
+  }
+}
+
 function render() {
   const now = Date.now();
   document.getElementById("clock").textContent = hhmm(now);
-  if (!depsOk) return;
+  checkQuiet();
+  if (!depsOk || quiet) return;
 
   const status = document.getElementById("status");
   const stale = now - depsOk > STALE_MS;
@@ -481,6 +511,7 @@ async function getJSON(url) {
 }
 
 async function refreshDeps() {
+  if (quiet) return;
   try {
     deps = await getJSON("/api/departures");
     depsOk = Date.now();
@@ -509,6 +540,7 @@ async function loadConfig() {
 }
 
 async function refreshTrips() {
+  if (quiet) return;
   await Promise.all(tripNames.map(async (_, i) => {
     try {
       trips[i] = await getJSON("/api/trips/" + i);
@@ -521,6 +553,7 @@ async function refreshTrips() {
 }
 
 async function refreshDisruptions() {
+  if (quiet) return;
   try {
     disruptions = await getJSON("/api/disruptions");
   } catch (e) {
@@ -530,6 +563,7 @@ async function refreshDisruptions() {
   render();
 }
 
+checkQuiet();
 loadConfig();
 refreshDeps();
 setInterval(refreshDeps, 30000);

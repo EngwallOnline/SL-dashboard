@@ -26,6 +26,9 @@ The page is laid out for an **800×480** screen; on other screens it scales to f
   ahead (with the chance of rain when it's 10% or more). From Open-Meteo (`/api/weather`, every 10 min).
   The server tries HTTPS first and falls back to HTTP, because older Pi systems don't trust its certificate.
 - The screen you were on is remembered across reloads.
+- **Night mode, 23:00–05:00:** only the weather screen is shown (no swiping) and no train data is
+  fetched. At 05:00 the board goes back to the screen it showed before, with fresh data.
+  Change the hours with `QUIET_FROM` / `QUIET_TO` at the top of the script in `static/index.html`.
 - `install.sh` sets it up as a service and opens it full screen in Chromium at boot.
 
 ## Install on the Pi
